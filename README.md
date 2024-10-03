@@ -22,13 +22,10 @@
 ## Usage
 
 1. 在 JavaScript 或 TypeScript 文件中，选择你想要转换的变量名称及其初始值。例如：
-
     ```typescript
-    userName()
-    ```
+    userName("")
 
 2.  选择文本后使用快捷键 `Ctrl+u` 扩展将自动将选中的文本转换为 `useState` 声明，并且 接口代码将自动复制到剪贴板，方便你粘贴到合适的位置：
-
     ```TypeScript
     const [userName, setUserName] = useState<string>("");
     //JavaScript 文件将不会生成接口代码
@@ -36,20 +33,19 @@
         userName:string
     }
     ```
-
 3. 变量名格式
-
     ```JavaScript
     helloworld() → const [helloworld, setHelloworld] = useState();
     //单词之间 空格 隔开为驼峰命名
     hello world() → const [helloWorld,setHelloWorld] = useState();
     ```
 4. 接口定义
-
     ```TypeScript
     //基本类型（Primitive Types）：boolean, number, string
     value(1) → const [value, setValue] = useState<number>(1);
     value(true) → const [value, setValue] = useState<boolean>(true);
+    //无内容类型为any
+    value() → const [value, setValue] = useState<any>();
 
     //复杂类型（Complex Types）：对象类型、数组类型 将自动根据内容生成 interface 定义
     hello world({
