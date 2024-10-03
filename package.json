@@ -3,7 +3,7 @@
   "displayName": "useStateFormatter",
   "description": "Transforms selected word into useState declaration",
   "publisher": "2169761366",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "icon": "images/cat.jpg",
   "engines": {
     "vscode": "^1.93.0"
