@@ -2,8 +2,8 @@
   "name": "useStateFormatter",
   "displayName": "useStateFormatter",
   "description": "Transforms selected word into useState declaration",
-  "publisher": "2169761366", 
-  "version": "0.0.2",
+  "publisher": "2169761366",
+  "version": "0.0.3",
   "engines": {
     "vscode": "^1.93.0"
   },
@@ -14,29 +14,28 @@
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
-        {
-            "command": "useStateFormatter.formatUseState",
-            "title": "Format to useState"
-        }
+      {
+        "command": "useStateFormatter.formatUseState",
+        "title": "Format to useState"
+      }
     ],
     "keybindings": [
-        {
-            "command": "useStateFormatter.formatUseState",
-            "key": "ctrl+u",
-            "when": "editorTextFocus && editorHasSelection"
-        }
+      {
+        "command": "useStateFormatter.formatUseState",
+        "key": "ctrl+u",
+        "when": "editorTextFocus && editorHasSelection"
+      }
     ],
     "menus": {
-          "editor/context": [
-              {
-                  "command": "useStateFormatter.formatUseState",
-                  "when": "editorHasSelection",
-                  "group": "transform"
-              }
-          ]
-      }
-},
-
+      "editor/context": [
+        {
+          "command": "useStateFormatter.formatUseState",
+          "when": "editorHasSelection",
+          "group": "transform"
+        }
+      ]
+    }
+  },
   "scripts": {
     "vscode:prepublish": "npm run package",
     "compile": "webpack",
