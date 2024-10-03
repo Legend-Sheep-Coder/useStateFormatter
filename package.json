@@ -2,7 +2,8 @@
   "name": "useStateFormatter",
   "displayName": "useStateFormatter",
   "description": "Transforms selected word into useState declaration",
-  "version": "0.0.1",
+  "publisher": "2169761366", 
+  "version": "0.0.2",
   "engines": {
     "vscode": "^1.93.0"
   },

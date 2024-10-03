@@ -1,71 +1,101 @@
-# useStateFormatter README
+# useStateFormatter
 
-This is the README for your extension "useStateFormatter". After writing up a brief description, we recommend including the following sections.
+## Introduction
+
+**useStateFormatter** 是一款 Visual Studio Code 扩展，旨在帮助开发者快速将选中的文本转换为 React 的 `useState` 声明。该工具支持 JavaScript 和 TypeScript 文件，并在 TypeScript 中自动生成相关的接口类型定义，极大简化了状态管理的代码编写过程。
 
 ## Features
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+- **自动转换**：将选中的变量名及初始值转换为 `useState` 声明。
+- **类型支持**：支持 JavaScript 和 TypeScript，TypeScript 用户可自动生成接口类型。
+- **智能命名**：根据变量名智能生成状态变量和设置函数的命名。
+- **剪贴板集成**：生成的接口类型定义会自动复制到剪贴板，方便快速粘贴使用。
 
-For example if there is an image subfolder under your extension project workspace:
+## Installation
 
-\!\[feature X\]\(images/feature-x.png\)
+1. 打开 Visual Studio Code。
+2. 前往 **扩展** 视图 (`Ctrl+Shift+X`)。
+3. 搜索 `useStateFormatter`。
+4. 点击 **安装** 按钮。
+5. 安装完成后，重新加载 VS Code 以激活扩展。
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+## Usage
 
-## Requirements
+1. 在 JavaScript 或 TypeScript 文件中，选择你想要转换的变量名称及其初始值。例如：
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+    ```typescript
+    userName()
+    ```
 
-## Extension Settings
+2.  选择文本后使用快捷键 `Ctrl+u` 扩展将自动将选中的文本转换为 `useState` 声明，并且 接口代码将自动复制到剪贴板，方便你粘贴到合适的位置：
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+    ```TypeScript
+    const [userName, setUserName] = useState<string>("");
+    //JavaScript 文件将不会生成接口代码
+    interface IUserName {
+        userName:string
+    }
+    ```
 
-For example:
+3. 变量名格式
 
-This extension contributes the following settings:
+    ```JavaScript
+    helloworld() → const [helloworld, setHelloworld] = useState();
+    //单词之间 空格 隔开为驼峰命名
+    hello world() → const [helloWorld,setHelloWorld] = useState();
+    ```
+4. 接口定义
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+    ```TypeScript
+    //基本类型（Primitive Types）：boolean, number, string
+    value(1) → const [value, setValue] = useState<number>(1);
+    value(true) → const [value, setValue] = useState<boolean>(true);
 
-## Known Issues
+    //复杂类型（Complex Types）：对象类型、数组类型 将自动根据内容生成 interface 定义
+    hello world({
+        address:'address',
+        area:100,
+        arr:[1,"2"],
+        user:{
+            name:'wryang',
+            age:66,
+            address:{
+                city:'city',
+                isFinite:true,
+            }
+        }
+    })
+     → 
+    interface IAddres {
+        city: string;
+        isFinite: boolean;
+    }
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
+    interface IUser {
+        name: string;
+        age: number;
+        address: IAddres;
+    }
 
-## Release Notes
+    interface IHelloWorld {
+        address: string;
+        area: number;
+        arr: (number | string)[];
+        user: IUser;
+    }
 
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+    const [helloWorld, setHelloWorld] = useState<IHelloWorld>({
+        address:'address',
+        area:100,
+        //注意: 若数组中包含复杂类型 类型则为any[]
+        arr:[1,"2"],
+        user:{
+            name:'wryang',
+            age:66,
+            address:{
+                city:'city',
+                isFinite:true,
+            }
+        }
+    });
+    ```
