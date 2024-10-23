@@ -128,7 +128,14 @@ function convertToUseState(input: string, isTypeScript: boolean): { transformedT
             } else {
                 // 移除重复类型
                 const uniqueTypes = Array.from(new Set(arrayTypes));
-                useStateType = uniqueTypes.length === 1 ? `${uniqueTypes[0]}[]` : `(${uniqueTypes.join(' | ')})[]`;
+                if (uniqueTypes.length === 0) {
+                    // 处理空数组的情况
+                    useStateType = 'any[]';
+                } else if (uniqueTypes.length === 1) {
+                    useStateType = `${uniqueTypes[0]}[]`;
+                } else {
+                    useStateType = `(${uniqueTypes.join(' | ')})[]`;
+                }
             }
         } else if (detectedType === 'object') {
             // 解析对象并生成接口
@@ -449,3 +456,5 @@ function singularize(str: string): string {
     }
     return str;
 }
+//npm run compile
+//vsce publish patch

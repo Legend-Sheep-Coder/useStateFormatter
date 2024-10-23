@@ -1,9 +1,3 @@
-# Change Log
-
-All notable changes to the "useStateFormatter" extension will be documented in this file.
-
-Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
-
-## [Unreleased]
-
-- Initial release
+## [0.0.6] - 2024-04-27
+### 修复
+- 修复了数组ts类型为<()[]>的问题。
