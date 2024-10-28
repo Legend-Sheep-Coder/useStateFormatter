@@ -93,24 +93,27 @@ function convertToUseState(input: string, isTypeScript: boolean): { transformedT
         variablePart = input;
     }
 
+    // 检查是否包含连字符，若包含则报错或保持原样
+    // 注意：JavaScript 变量名中不能包含连字符，否则会导致语法错误。
+    // 根据您的需求，这里选择保持变量名不变，但Setter函数名仍会按照规则转换。
+    if (variablePart.includes('-')) {
+        vscode.window.showWarningMessage('变量名中包含连字符 (-)，请注意这在 JavaScript 中是不合法的标识符名!');
+        // 保持变量名不变，Setter按照 PascalCase
+        // 例如: hello-word -> setHello-word
+    }
+
     let variableName: string;
     let setterName: string;
 
     if (variablePart.includes(' ')) {
-        // 包含空格，转换为 PascalCase
-        const pascalCaseWord = toPascalCase(variablePart);
-        // 生成 camelCase 的状态变量名
-        variableName = pascalCaseWord.charAt(0).toLowerCase() + pascalCaseWord.slice(1);
+        // 仅当变量名包含空格时，转换为 camelCase
+        variableName = toCamelCase(variablePart);
         // 生成 setter 函数名，例如 'setUserName'
-        setterName = `set${pascalCaseWord}`;
-    } else if (variablePart.includes('_') || variablePart.includes('-')) {
-        // 包含下划线或连字符，转换为 camelCase
-        variableName = toCamelCase(variablePart);
-        // 生成 setter 函数名，首字母大写
-        setterName = `set${capitalizeFirstLetter(variableName)}`;
+        setterName = `set${toPascalCase(variableName)}`;
     } else {
-        // 单个单词，按常规处理
-        variableName = toCamelCase(variablePart);
+        // 不包含空格，保持变量名不变
+        variableName = variablePart;
+        // 生成 setter 函数名，首字母大写
         setterName = `set${capitalizeFirstLetter(variableName)}`;
     }
 
@@ -456,5 +459,6 @@ function singularize(str: string): string {
     }
     return str;
 }
+
 //npm run compile
 //vsce publish patch
