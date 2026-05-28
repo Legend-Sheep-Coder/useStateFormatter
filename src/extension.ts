@@ -123,22 +123,19 @@ function convertToUseState(input: string, isTypeScript: boolean): { transformedT
 
     if (initialValue !== null && isTypeScript) {
         const detectedType = detectType(initialValue);
-        if (detectedType.startsWith('array')) {
-            // 处理数组类型
-            const arrayTypes = extractArrayTypes(initialValue);
-            if (arrayTypes.includes('object') || arrayTypes.includes('any')) {
-                useStateType = 'any[]';
-            } else {
-                // 移除重复类型
-                const uniqueTypes = Array.from(new Set(arrayTypes));
-                if (uniqueTypes.length === 0) {
-                    // 处理空数组的情况
-                    useStateType = 'any[]';
-                } else if (uniqueTypes.length === 1) {
-                    useStateType = `${uniqueTypes[0]}[]`;
+        if (detectedType === 'array') {
+            // 处理数组类型：支持对象数组、嵌套数组、混合类型
+            try {
+                const arr = Function(`"use strict"; return (${initialValue});`)();
+                if (Array.isArray(arr)) {
+                    const baseKey = setterName.replace(/^set/, '');
+                    useStateType = inferArrayType(arr, baseKey, collectedInterfaces);
                 } else {
-                    useStateType = `(${uniqueTypes.join(' | ')})[]`;
+                    useStateType = 'any[]';
                 }
+            } catch (error) {
+                console.error('解析数组字面量失败:', error);
+                useStateType = 'any[]';
             }
         } else if (detectedType === 'object') {
             // 解析对象并生成接口
@@ -272,59 +269,115 @@ function inferTypeFromValue(value: any, key: string, parentInterfaceName: string
         return 'boolean';
     }
     if (Array.isArray(value)) {
-        if (value.length === 0) {
-            return 'any[]';
-        }
-        const types = value.map(item => {
-            if (typeof item === 'object' && item !== null) {
-                // 如果数组中有对象，返回 'any'
-                return 'any';
-            }
-            return inferTypeFromValue(item, singularize(key), parentInterfaceName, collectedInterfaces).replace('[]', '');
-        });
-        // 移除重复类型
-        const uniqueTypes = Array.from(new Set(types));
-        if (uniqueTypes.includes('any')) {
-            return 'any[]';
-        }
-        const typeString = uniqueTypes.length === 1 ? `${uniqueTypes[0]}[]` : `(${uniqueTypes.join(' | ')})[]`;
-        return typeString;
+        return inferArrayType(value, key, collectedInterfaces);
     }
     if (typeof value === 'object' && value !== null) {
         // 生成一个新的接口名称
         const nestedInterfaceName = generateInterfaceName(key);
-        // 递归解析嵌套对象
-        parseObjectRecursive(JSON.stringify(value), nestedInterfaceName, collectedInterfaces);
+        // 直接合并对象 shape，避免 JSON.stringify 丢失信息
+        const properties = mergeObjectShapes([value], nestedInterfaceName, collectedInterfaces);
+        collectedInterfaces[nestedInterfaceName] = {
+            name: nestedInterfaceName,
+            properties
+        };
         return nestedInterfaceName;
     }
     return 'any';
 }
 
 /**
- * 提取数组中所有元素的类型
- * @param arrayLiteral 数组字面量字符串
- * @returns 类型数组
+ * 推断数组的精确类型，递归处理嵌套数组与对象数组，并合并不同对象的 shape
+ * @param arr 数组值
+ * @param baseKey 基础名称（用于推导接口名）
+ * @param collectedInterfaces 已收集的接口定义
+ * @returns 类型字符串，例如 'IUser[]' 或 '(IUser | string)[]' 或 'number[][]'
  */
-function extractArrayTypes(arrayLiteral: string): string[] {
-    try {
-        const arr = Function(`"use strict"; return (${arrayLiteral});`)();
-        if (!Array.isArray(arr)) {
-            return ['any'];
-        }
-        const types = arr.map(item => {
-            if (typeof item === 'object' && item !== null) {
-                return 'object';
-            }
-            if (Array.isArray(item)) {
-                return 'array';
-            }
-            return typeof item;
-        });
-        return types;
-    } catch (error) {
-        console.error('解析数组字面量失败:', error);
-        return ['any'];
+function inferArrayType(arr: any[], baseKey: string, collectedInterfaces: { [key: string]: InterfaceDefinition }): string {
+    if (arr.length === 0) {
+        return 'any[]';
     }
+
+    const objectItems: any[] = [];
+    const otherTypes: Set<string> = new Set();
+
+    for (const item of arr) {
+        if (item === null) {
+            otherTypes.add('null');
+        } else if (Array.isArray(item)) {
+            const nestedType = inferArrayType(item, singularize(baseKey), collectedInterfaces);
+            otherTypes.add(nestedType);
+        } else if (typeof item === 'object') {
+            objectItems.push(item);
+        } else if (typeof item === 'string') {
+            otherTypes.add('string');
+        } else if (typeof item === 'number') {
+            otherTypes.add('number');
+        } else if (typeof item === 'boolean') {
+            otherTypes.add('boolean');
+        } else {
+            otherTypes.add('any');
+        }
+    }
+
+    const types: string[] = [];
+
+    if (objectItems.length > 0) {
+        const interfaceName = generateInterfaceName(singularize(baseKey));
+        const properties = mergeObjectShapes(objectItems, interfaceName, collectedInterfaces);
+        collectedInterfaces[interfaceName] = {
+            name: interfaceName,
+            properties
+        };
+        types.push(interfaceName);
+    }
+
+    otherTypes.forEach(t => types.push(t));
+
+    if (types.length === 0) {
+        return 'any[]';
+    } else if (types.length === 1) {
+        return `${types[0]}[]`;
+    } else {
+        return `(${types.join(' | ')})[]`;
+    }
+}
+
+/**
+ * 合并多个对象的 shape，得到统一的属性定义。
+ * 在所有对象中都存在的属性为必选；只在部分对象中存在的为可选；
+ * 同一属性出现多种类型时使用联合类型。
+ * @param objects 对象数组
+ * @param interfaceName 当前接口名称（用于嵌套对象命名时的上下文）
+ * @param collectedInterfaces 已收集的接口定义
+ * @returns 合并后的属性表
+ */
+function mergeObjectShapes(objects: any[], interfaceName: string, collectedInterfaces: { [key: string]: InterfaceDefinition }): { [key: string]: string } {
+    const allKeys: Set<string> = new Set();
+    objects.forEach(obj => {
+        Object.keys(obj).forEach(k => allKeys.add(k));
+    });
+
+    const properties: { [key: string]: string } = {};
+
+    for (const key of allKeys) {
+        const presentInAll = objects.every(obj => Object.prototype.hasOwnProperty.call(obj, key));
+
+        const valueTypes: Set<string> = new Set();
+        for (const obj of objects) {
+            if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                const type = inferTypeFromValue(obj[key], key, interfaceName, collectedInterfaces);
+                valueTypes.add(type);
+            }
+        }
+
+        const typeArray = Array.from(valueTypes);
+        const typeString = typeArray.length === 1 ? typeArray[0] : typeArray.join(' | ');
+
+        const propKey = presentInAll ? key : `${key}?`;
+        properties[propKey] = typeString;
+    }
+
+    return properties;
 }
 
 /**
@@ -374,15 +427,12 @@ function orderInterfaces(interfaces: { [key: string]: InterfaceDefinition }): In
 
         for (const prop in iface.properties) {
             const type = iface.properties[prop];
-            // 如果类型是自定义接口，则先访问该接口
-            const customTypeMatch = /^I[A-Z][A-Za-z0-9]*$/.test(type);
-            const arrayMatch = /^I[A-Z][A-Za-z0-9]*\[\]$/.test(type);
-            if (customTypeMatch) {
-                visit(type);
-            }
-            if (arrayMatch) {
-                const elementType = type.slice(0, -2);
-                visit(elementType);
+            // 提取类型字符串中所有引用的接口名（支持联合类型、嵌套数组等场景）
+            const referencedInterfaces = type.match(/I[A-Z][A-Za-z0-9]*/g) || [];
+            for (const refName of referencedInterfaces) {
+                if (interfaces[refName] && refName !== ifaceName) {
+                    visit(refName);
+                }
             }
         }
 

@@ -3,8 +3,27 @@
   "displayName": "useStateFormatter",
   "description": "Transforms selected word into useState declaration",
   "publisher": "2169761366",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "icon": "images/cat.jpg",
+  "license": "MIT",
+  "author": "sunyang",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Legend-Sheep-Coder/useStateFormatter.git"
+  },
+  "homepage": "https://github.com/Legend-Sheep-Coder/useStateFormatter#readme",
+  "bugs": {
+    "url": "https://github.com/Legend-Sheep-Coder/useStateFormatter/issues"
+  },
+  "keywords": [
+    "react",
+    "useState",
+    "typescript",
+    "interface",
+    "hooks",
+    "snippet",
+    "generator"
+  ],
   "engines": {
     "vscode": "^1.93.0"
   },
